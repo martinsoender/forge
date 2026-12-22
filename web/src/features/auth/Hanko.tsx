@@ -13,7 +13,7 @@ export function Hanko(props: { url: string }) {
   });
   function elements() {
     const hanko = client()!;
-    const [account] = createResource(profile, async () => {
+    const [account, { refetch }] = createResource(profile, async () => {
       try {
         const user = await hanko.getCurrentUser();
         return {
@@ -31,28 +31,40 @@ export function Hanko(props: { url: string }) {
       setProfile(false);
     };
     const clean = [
-      hanko.onSessionCreated(() => setProfile(true)),
+      hanko.onSessionCreated(() => {
+        if (profile()) void refetch();
+        else setProfile(true);
+      }),
       hanko.onSessionExpired(reset),
       hanko.onUserLoggedOut(reset),
     ];
     onCleanup(() => clean.forEach((off) => off()));
     return (
       <Show when={profile()} fallback={<SignIn>{document.createElement("hanko-auth")}</SignIn>}>
-        <Profile hanko={hanko} account={account()}>
-          <button
-            onClick={async () => {
-              try {
-                await hanko.logout();
-                reset();
-              } catch {
-                setFailed(true);
-              }
-            }}
-          >
-            Sign out
-          </button>
-          {failed() && <p role="alert">Sign out failed. Try again.</p>}
-        </Profile>
+        <Show
+          when={!account.loading}
+          fallback={
+            <SignIn>
+              <p role="status">Loading account…</p>
+            </SignIn>
+          }
+        >
+          <Profile hanko={hanko} account={account()}>
+            <button
+              onClick={async () => {
+                try {
+                  await hanko.logout();
+                  reset();
+                } catch {
+                  setFailed(true);
+                }
+              }}
+            >
+              Sign out
+            </button>
+            {failed() && <p role="alert">Sign out failed. Try again.</p>}
+          </Profile>
+        </Show>
       </Show>
     );
   }

@@ -183,6 +183,7 @@ export function Profile(
   });
   return (
     <Workspace
+      account={props.account?.id}
       name={user()?.name()}
       avatar={user()?.avatar()}
       email={user()?.email}

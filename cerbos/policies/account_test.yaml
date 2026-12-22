@@ -1,0 +1,29 @@
+name: Account project access
+principals:
+  alice:
+    id: alice
+    roles: [user]
+resources:
+  own:
+    kind: account
+    id: alice
+  other:
+    kind: account
+    id: bob
+tests:
+  - name: Only list your own projects
+    input:
+      principals: [alice]
+      resources: [own, other]
+      actions: [list_projects, delete_projects]
+    expected:
+      - principal: alice
+        resource: own
+        actions:
+          list_projects: EFFECT_ALLOW
+          delete_projects: EFFECT_DENY
+      - principal: alice
+        resource: other
+        actions:
+          list_projects: EFFECT_DENY
+          delete_projects: EFFECT_DENY

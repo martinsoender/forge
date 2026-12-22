@@ -1,3 +1,5 @@
+import { QueryClient, createQuery } from "@tanstack/solid-query";
+import { listProjects } from "../../api/projects";
 import { createSignal, onCleanup, Show, type ParentProps } from "solid-js";
 import { House, Menu, ChevronRight, UserRound, X } from "lucide-solid";
 import { Projects, createProjectsTable } from "../../features/home/Projects";
@@ -22,9 +24,53 @@ export function SignIn(props: ParentProps) {
 }
 
 export function Workspace(
-  props: ParentProps<{ email?: string; name?: string; avatar?: string; preview?: boolean }>,
+  props: ParentProps<{
+    account?: string;
+    email?: string;
+    name?: string;
+    avatar?: string;
+    preview?: boolean;
+  }>,
 ) {
-  const table = createProjectsTable();
+  const client = new QueryClient();
+  const projects = createQuery(
+    () => ({
+      queryKey: ["projects", props.account] as const,
+      enabled: !!props.account,
+      gcTime: 0,
+      retry: false,
+      queryFn: async ({ queryKey, signal }) => {
+        if (import.meta.env.DEV && props.preview)
+          return (await import("../../features/home/projects.json")).default;
+        return listProjects(queryKey[1]!, signal);
+      },
+    }),
+    () => client,
+  );
+  onCleanup(() => client.clear());
+  const table = createProjectsTable(() => projects.data ?? []);
+  function home() {
+    return (
+      <Show
+        when={props.account && !projects.isError}
+        fallback={
+          <div role="alert">
+            <p>{projects.error?.message || "Couldn’t load your account."}</p>
+            <button
+              class="mt-3"
+              onClick={() => (props.account ? void projects.refetch() : location.reload())}
+            >
+              Retry
+            </button>
+          </div>
+        }
+      >
+        <Show when={!projects.isPending} fallback={<p role="status">Loading projects…</p>}>
+          <Projects table={table} />
+        </Show>
+      </Show>
+    );
+  }
   const [profile, setProfile] = createSignal(location.hash === "#/profile");
   let drawer!: HTMLDialogElement;
   let title!: HTMLHeadingElement;
@@ -94,7 +140,7 @@ export function Workspace(
         </header>
         <div class="content" classList={{ home: !profile() }}>
           {props.preview && <p class="mb-6 text-xs">Local preview · No account changes</p>}
-          <Show when={profile()} fallback={<Projects table={table} />}>
+          <Show when={profile()} fallback={home()}>
             {props.children}
           </Show>
         </div>

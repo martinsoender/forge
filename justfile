@@ -8,22 +8,46 @@ setup:
 dev:
     #!/usr/bin/env bash
     set -eu
+    pdp=""
+    if [[ -z "${CERBOS_URL:-}" ]]; then
+        binary=$(node -p 'require("./web/node_modules/cerbos").binaryPath')
+        "$binary" server --config=cerbos/config.yaml --log-level=warn &
+        pdp=$!
+    fi
     (cd web && exec pnpm dev) &
     frontend=$!
-    trap 'kill "$frontend" 2>/dev/null || true' EXIT
+    trap 'kill "$frontend" $pdp 2>/dev/null || true' EXIT
     cargo run
 
 format:
     cargo fmt --all
     cd web && pnpm format
 
+cerbos:
+    web/node_modules/.bin/cerbos server --config=cerbos/config.yaml
+
+generate mode="write":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tmp=$(mktemp -d)
+    trap 'rm -f "$tmp/api.json" "$tmp/schema.d.ts"; rmdir "$tmp"' EXIT
+    cargo run --quiet -- openapi > "$tmp/api.json"
+    web/node_modules/.bin/openapi-typescript "$tmp/api.json" -o "$tmp/schema.d.ts"
+    web/node_modules/.bin/oxfmt --config web/.oxfmtrc.json "$tmp/schema.d.ts"
+    if [[ "{{mode}}" == check ]]; then
+        diff -u web/src/api/schema.d.ts "$tmp/schema.d.ts"
+    else
+        cp "$tmp/schema.d.ts" web/src/api/schema.d.ts
+    fi
 
 check:
     cargo fmt --all --check
     cargo clippy --all-targets -- -D warnings
+    just generate check
     cd web && pnpm check
 
 test:
+    web/node_modules/.bin/cerbos compile cerbos/policies
     cargo test
     cd web && pnpm test
 

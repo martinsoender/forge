@@ -1,6 +1,6 @@
 # Forge
 
-A SolidJS page checks a Rust API and lets you retry. Axum serves the Vite build in production. No accounts, secrets or database are needed for this first feature.
+Forge is a SolidJS application served by Rust and Axum. Explore the UI locally without a database or account.
 
 ## Local development
 
@@ -8,24 +8,31 @@ Run the executable setup script from the repository root. It uses rustup for sta
 
 ```sh
 ./.setup
-# Or set up and start both servers in one command
+# Or set up and start the development environment in one command
 ./.setup --dev
 ```
 
-Open the URL Vite prints. It forwards /api to port 3000. Alternatively run `cargo run` and `cd web && pnpm dev` in separate terminals after setup.
-
-## Verification
-
-Run `just format` to apply rustfmt and Oxfmt. `just check` verifies formatting and runs Clippy, Oxlint and TypeScript.
-
-Run `just check`, `just test` and `just build`. Stop the dev server and run `./target/release/app-server` from the root. Visit http://localhost:3000 and verify that Check again returns Connected. Commit Cargo.lock and web/pnpm-lock.yaml after the first successful setup.
+Open the URL Vite prints. Vite proxies `/api` to Axum on port 3000. `just dev` also starts the pinned Cerbos policy decision point on loopback using `cerbos/config.yaml`. To run the pieces separately use `just cerbos`, `cargo run` and `cd web && pnpm dev` from the repository root in separate terminals.
 
 ## Authentication and authorization
 
-Set the public `VITE_HANKO_API_URL` in `web/.env.local` and restart Vite to use Hanko Elements. Without it, development shows a local preview using code `123456` and production disables sign-in. Run `cd web && pnpm test:e2e` with the preview on localhost port 5173 and Playwright Chromium installed. The API health screen is available at `/health` in development.
+For live sign-in, allow the Vite origin in Hanko and set the same public Hanko project origin in both files. See [.env.example](.env.example) and [web/.env.example](web/.env.example).
 
-Server integration is pending. Axum will verify the Hanko session and ask Cerbos whether the user can perform the requested action on the resource. Axum will allow the operation only if Cerbos approves it. Local UI development should remain possible without a Hanko account or a running Cerbos instance.
+- Set `HANKO_API_URL` in the root `.env` for debug builds of Axum.
+- Set `VITE_HANKO_API_URL` in `web/.env.local` for Vite. Restart both processes after editing.
+- Cerbos defaults to `http://127.0.0.1:3592`. Export `CERBOS_URL` in the shell before `just dev` to use an existing PDP. Use a private, trusted endpoint with the [account policy](cerbos/policies/account.yaml). Only loopback endpoints can use HTTP.
 
-## Scope
+The browser sends the Hanko session cookie to the same-origin API. For each `GET /api/users/{account}/projects`, Axum sends only the session token to Hanko's `/sessions/validate` endpoint. An explicit Bearer header takes precedence over the `hanko` cookie. Axum derives the principal from the verified UUID, assigns the user role and checks the `list_projects` action with Cerbos. Only an explicit allow for the signed-in user's account returns data. Missing or invalid sessions return 401, denied access returns 403 and unavailable dependencies return 503. The health endpoint remains public.
 
-[Agent instructions](AGENTS.md) and [design guide](DESIGN.md) describe the target architecture.  Add Solid UI as components are needed. Database, server authentication, API generation, observability and deployment are future work. No GitHub Actions are configured.
+The projects are synthetic and identical for all accounts. Replace the fixture with an account-scoped query when adding persistence. Other profile and session management operations still use Hanko Elements directly.
+
+Without a Vite Hanko URL the development preview uses code `123456` and loads fixtures locally. It cannot grant access to the Rust API. Release builds disable preview. Set the Vite URL at build time and the server variables at runtime. No Hanko admin key is needed.
+
+## Verification
+
+- `just generate` exports the Rust OpenAPI contract and regenerates the TypeScript client types. `just check` checks for drift, formatting, Clippy, Oxlint and TypeScript errors.
+- `just test` runs policy tests, Rust tests with isolated local HTTP stubs and Vitest. With the local PDP running, use `TEST_CERBOS_URL=http://127.0.0.1:3592 cargo test real_policy -- --ignored` for the integration test.
+- For preview browser tests, run `cd web && VITE_HANKO_API_URL='' pnpm dev` and in another terminal run `cd web && pnpm test:e2e` with Playwright Chromium installed. Set `PREVIEW_URL` if Vite uses a port other than 5173.
+- `just build` builds the web assets and release binary. Run `./target/release/app-server` from the root with port 3000 free. Check `/api/health` for `ok`.
+
+See the [agent instructions](AGENTS.md) and [design guide](DESIGN.md) for the target architecture.
