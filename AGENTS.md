@@ -19,7 +19,8 @@ Build a fast, keyboard-friendly web application that one developer or coding age
 | Server | Rust, Axum, Tokio, Serde. One application serving the API and compiled frontend |
 | Data | Render PostgreSQL, SQLx and versioned SQL migrations |
 | Contract | REST under `/api`, Utoipa OpenAPI, openapi-typescript and openapi-fetch |
-| Identity | WorkOS AuthKit. Rust owns access decisions |
+| Authentication | Hanko Elements for sign-in and profile screens. Axum verifies sessions |
+| Authorization | Cerbos evaluates access policies. Axum enforces the decision on each protected operation |
 | Operations | GitHub for source and reviews, Render for builds and deployment, Dash0 via OpenTelemetry |
 | Optional infrastructure | Cloudflare DNS and CDN, private R2 storage when files are needed, Render workers or cron when needed |
 | Future clients | Tauri 2 for desktop and mobile. Keep platform access behind adapters |

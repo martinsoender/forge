@@ -1,0 +1,179 @@
+.workspace main,
+.home {
+  min-width: 0;
+}
+.content.home {
+  max-width: none;
+}
+.projects {
+  font-size: 13px;
+}
+.project-heading,
+.tools,
+.search,
+.projects button,
+.project-name,
+.state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.project-heading {
+  color: var(--muted);
+  gap: 12px;
+}
+.project-heading h2 {
+  color: var(--foreground);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.project-heading small {
+  margin-left: auto;
+  font-size: 12px;
+}
+.tools {
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.tools select,
+.tools .columns,
+.search {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--foreground);
+  height: 34px;
+  padding: 0 10px;
+}
+.search {
+  width: min(100%, 264px);
+  color: var(--muted);
+}
+.search input {
+  color: var(--foreground);
+  outline: none;
+  flex: 1;
+  min-width: 0;
+}
+.tools select {
+  cursor: pointer;
+}
+.tools .columns {
+  margin-left: auto;
+}
+.projects button:not(.columns, .stamp) {
+  color: inherit;
+  background: transparent;
+  padding: 0;
+}
+.projects button.clear {
+  color: var(--primary);
+  padding: 6px;
+}
+.tools :is(select, button):hover,
+.projects tbody tr:hover {
+  background: var(--hover);
+}
+.search:focus-within,
+.projects :is(select, .grid-scroll):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.column-menu,
+.stamp-detail {
+  background: var(--surface);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 16px #0001;
+  border-radius: 8px;
+  padding: 4px;
+  z-index: 20;
+  font-size: 13px;
+}
+.column-menu [role="menuitemcheckbox"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 160px;
+  padding: 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  outline: none;
+}
+.column-menu [data-highlighted] {
+  background: var(--hover);
+}
+.grid-scroll {
+  overflow: auto;
+}
+.projects table {
+  width: 100%;
+  text-align: left;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.projects :is(td, th) {
+  border-bottom: 1px solid var(--border);
+  padding: 0 12px;
+  height: 40px;
+}
+.projects th {
+  background: var(--hover);
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+  height: 36px;
+}
+.projects th button {
+  width: 100%;
+  min-height: 32px;
+}
+.projects th button:hover {
+  color: var(--foreground);
+}
+.project-name {
+  font-weight: 500;
+}
+.project-name svg {
+  color: var(--muted);
+}
+.state:before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.state[data-state="Active"]:before {
+  background: light-dark(#13835a, #52cf99);
+}
+.state[data-state="On hold"]:before {
+  background: light-dark(#b96d09, #ffbe64);
+}
+.state[data-state="Completed"]:before {
+  background: var(--primary);
+}
+@media (max-width: 700px) {
+  .search {
+    width: 100%;
+    font-size: 16px;
+  }
+  .tools select,
+  .tools .columns,
+  .search,
+  .projects td,
+  button.stamp {
+    height: 44px;
+  }
+  .tools {
+    gap: 6px;
+  }
+  .tools select,
+  .tools .columns {
+    padding: 0 6px;
+  }
+  .projects :is(td, th) {
+    padding: 0 8px;
+  }
+}

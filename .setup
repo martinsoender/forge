@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+
+case "${1:-}" in
+  ""|--dev) ;;
+  *) echo "Usage: ./.setup [--dev]" >&2; exit 2 ;;
+esac
+
+has() { command -v "$1" >/dev/null 2>&1; }
+install_formula() {
+  if ! has brew; then
+    echo "Install $1 or Homebrew, then rerun ./.setup." >&2
+    exit 1
+  fi
+  brew install "$1"
+}
+
+if ! has rustup; then
+  install_formula rustup
+  export PATH="$(brew --prefix rustup)/bin:$PATH"
+fi
+if ! rustup run stable rustc --version >/dev/null 2>&1; then
+  rustup toolchain install stable --profile minimal
+fi
+export RUSTUP_TOOLCHAIN=stable
+rustup component add rustfmt clippy
+
+if ! has node || ! node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit(major > 22 || (major === 22 && minor >= 13) ? 0 : 1)'; then
+  install_formula node@24
+  export PATH="$(brew --prefix node@24)/bin:$PATH"
+fi
+has corepack || install_formula corepack
+expected_pnpm=$(cd web && node -p 'require("./package.json").packageManager')
+if ! has pnpm || [[ "pnpm@$(cd web && pnpm --version)" != "$expected_pnpm" ]]; then
+  corepack enable pnpm
+fi
+has just || install_formula just
+
+just setup
+if [[ ${1:-} == --dev ]]; then
+  exec just dev
+fi
+echo "Forge is ready. Run ./.setup --dev to start both servers."

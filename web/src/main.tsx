@@ -1,22 +1,42 @@
-import { createResource } from "solid-js";
+import { Notifications } from "./components/ui/Notifications";
+import { dark, applyTheme } from "./theme";
+import { SignIn } from "./components/layout/Workspace";
 import { render } from "solid-js/web";
-import { checkHealth } from "./health";
+import { lazy } from "solid-js";
+import { Moon, Sun } from "lucide-solid";
+import "@fontsource-variable/geist/index.css";
 import "./style.css";
+import { Health } from "./HealthPage";
+import { Hanko } from "./features/auth/Hanko";
 
-function Forge() {
-  const [status, { refetch }] = createResource(checkHealth);
+function Auth() {
+  const url = import.meta.env.VITE_HANKO_API_URL;
+  const Preview =
+    import.meta.env.DEV && !url ? lazy(() => import("./features/auth/Preview")) : null;
   return (
-    <main class="mx-auto max-w-2xl px-6 py-16">
-      <h1 class="text-lg font-semibold">Forge</h1>
-      <section class="mt-5 flex items-center justify-between gap-4 border-y py-4">
-        <div>
-          <h2 class="font-medium">Application server</h2>
-          <p role="status">{status.loading ? "Checking…" : status.error ? "Could not reach the API" : status()}</p>
-        </div>
-        <button disabled={status.loading} onClick={() => void refetch()}>Check again</button>
-      </section>
-    </main>
+    <>
+      <Notifications />
+      <button
+        class="theme"
+        aria-label={dark() ? "Use light theme" : "Use dark theme"}
+        onClick={() => applyTheme(dark() ? "light" : "dark")}
+      >
+        {dark() ? <Sun size={18} /> : <Moon size={18} />}
+      </button>
+      {url ? (
+        <Hanko url={url} />
+      ) : Preview ? (
+        <Preview />
+      ) : (
+        <SignIn>
+          <h1>Sign-in unavailable</h1>
+          <p>Authentication hasn’t been configured for this installation.</p>
+        </SignIn>
+      )}
+    </>
   );
 }
-
-render(Forge, document.getElementById("root")!);
+render(
+  () => (location.pathname === "/health" ? <Health /> : <Auth />),
+  document.getElementById("root")!,
+);

@@ -13,6 +13,11 @@ dev:
     trap 'kill "$frontend" 2>/dev/null || true' EXIT
     cargo run
 
+format:
+    cargo fmt --all
+    cd web && pnpm format
+
+
 check:
     cargo fmt --all --check
     cargo clippy --all-targets -- -D warnings

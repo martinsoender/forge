@@ -2,17 +2,33 @@
   "name": "web",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@10.15.1",
   "scripts": {
     "dev": "vite",
-    "check": "tsc --noEmit",
+    "test:e2e": "playwright test e2e",
+    "lint": "oxlint --deny-warnings src vite.config.ts",
+    "format": "oxfmt src vite.config.ts package.json tsconfig.json index.html",
+    "check": "oxfmt --check src vite.config.ts package.json tsconfig.json index.html && pnpm lint && tsc --noEmit",
     "build": "pnpm check && vite build",
-    "test": "vitest run"
+    "test": "vitest run src --environment node"
   },
-  "dependencies": {"solid-js":"^1.9.9"},
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@kobalte/core": "^0.13.11",
+    "@tanstack/solid-table": "^8.21.3",
+    "@teamhanko/hanko-elements": "^3.2.1",
+    "lucide-solid": "^1.95.0",
+    "solid-js": "^1.9.9"
+  },
   "devDependencies": {
-    "vite":"^7.1.0", "vite-plugin-solid":"^2.11.8",
-    "typescript":"^5.9.2", "vitest":"^3.2.6",
-    "@tailwindcss/vite":"^4.1.0", "tailwindcss":"^4.1.0"
-  }
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/vite": "^4.1.0",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.9.2",
+    "vite": "^8.4.5",
+    "vite-plugin-solid": "^2.11.17",
+    "vitest": "^4.1.12"
+  },
+  "packageManager": "pnpm@10.15.1"
 }
