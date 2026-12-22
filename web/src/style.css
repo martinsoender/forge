@@ -1,0 +1,16 @@
+@import "tailwindcss";
+:root {
+  color-scheme: light dark;
+  --background: light-dark(#fafafb, #101113);
+  --foreground: light-dark(#191a1e, #f3f4f6);
+  --border: light-dark(#e1e3e8, #303238);
+  --primary: light-dark(#454bc5, #acb4ff);
+  --primary-foreground: light-dark(#fff, #111327);
+  --muted: light-dark(#585d68, #acb1bc);
+}
+body { background: var(--background); color: var(--foreground); font: 14px/1.5 system-ui, sans-serif; }
+section { border-color: var(--border); }
+p { color: var(--muted); }
+button { background: var(--primary); color: var(--primary-foreground); padding: 8px 12px; border-radius: 6px; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+button:disabled { opacity: .65; cursor: wait; }
