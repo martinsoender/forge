@@ -2,6 +2,33 @@
 
 Forge is a SolidJS application served by Rust and Axum. Explore the UI locally without a database or account.
 
+## Default architecture
+
+| Area | Decision |
+| --- | --- |
+| Browser | SolidJS, strict TypeScript, Vite, Solid Router |
+| UI | Solid UI components in the repository, Tailwind CSS, Kobalte and corvu primitives, Lucide Solid |
+| State | Solid signals and stores for local state, TanStack Solid Query for remote data, TanStack Table for complex tables |
+| Server | Rust, Axum, Tokio, Serde. One application serving the API and compiled frontend |
+| Data | Render PostgreSQL, SQLx and versioned SQL migrations |
+| Contract | REST under `/api`, Utoipa OpenAPI, openapi-typescript and openapi-fetch |
+| Authentication | Hanko Elements for sign-in and profile screens. Axum verifies sessions |
+| Authorization | Cerbos evaluates access policies. Axum enforces the decision on each protected operation |
+| Operations | GitHub for source and reviews, Render for builds and deployment, Dash0 via OpenTelemetry |
+| Optional infrastructure | Cloudflare DNS and CDN, private R2 storage when files are needed, Render workers or cron when needed |
+| Future clients | Tauri 2 for desktop and mobile. Keep platform access behind adapters |
+
+Forge uses a single Rust crate and a single web package. Keep HTTP handlers thin, business rules in feature modules and SQL close to the feature that owns it. Extract shared crates only when there is a second consumer. Avoid adding services or libraries for hypothetical requirements.
+
+## Suggested layout
+
+- `web/src/features/` contains feature UI, queries and tests. Route modules compose features.
+- `web/src/components/{ui,composite,layout}/` holds shared UI. Keep tokens in `web/src/styles/`.
+- `web/src/api/` contains the generated contract and a handwritten client wrapper.
+- `server/src/` contains startup, configuration, authentication and feature modules.
+- `server/migrations/` holds ordered SQLx migrations. Browser journeys live in `web/e2e/`.
+- Keep `justfile`, `render.yaml`, lockfiles and `.env.example` under version control. Ignore real credentials.
+
 ## Local development
 
 Run the executable setup script from the repository root. It uses rustup for stable Rust, rustfmt and Clippy, accepts Node 22.13+ and uses Homebrew for missing tools on macOS. It enables pnpm through Corepack if pnpm is missing.
@@ -30,9 +57,17 @@ Without a Vite Hanko URL the development preview uses code `123456` and loads fi
 
 ## Verification
 
-- `just generate` exports the Rust OpenAPI contract and regenerates the TypeScript client types. `just check` checks for drift, formatting, Clippy, Oxlint and TypeScript errors.
+- `just generate` exports the Rust OpenAPI contract and regenerates the TypeScript client types. `just check` checks generated contract drift, Rust formatting, Clippy and TypeScript.
 - `just test` runs policy tests, Rust tests with isolated local HTTP stubs and Vitest. With the local PDP running, use `TEST_CERBOS_URL=http://127.0.0.1:3592 cargo test real_policy -- --ignored` for the integration test.
 - For preview browser tests, run `cd web && VITE_HANKO_API_URL='' pnpm dev` and in another terminal run `cd web && pnpm test:e2e` with Playwright Chromium installed. Set `PREVIEW_URL` if Vite uses a port other than 5173.
 - `just build` builds the web assets and release binary. Run `./target/release/app-server` from the root with port 3000 free. Check `/api/health` for `ok`.
 
-See the [agent instructions](AGENTS.md) and [design guide](DESIGN.md) for the target architecture.
+## CI and release
+
+- Run `just ci <base-ref>` or set `CI_BASE_SHA`. Fetch the base and its shared history with HEAD. CI selects tests from the committed diff against the merge base. Frontend unit tests follow imports, UI changes run the preview journeys, and Rust changes run the affected crate. Shared dependencies can expand the selection. Install Playwright Chromium before CI runs browser tests.
+- Local setup enables the pre-commit hook when no existing hook configuration would be replaced. Oxlint and Oxfmt check staged files. Use `just format` to apply formatting intentionally.
+- GitHub hosts source and reviews. Render owns builds and deployment. Use both toolchains in Render and fail the build when a required check fails. Record pre-merge verification in the PR.
+- Bind to Render's assigned port. Keep the public health endpoint, API errors and SPA fallback distinct. Run migrations once in a controlled release step and document rollback for releases involving persisted data.
+- After an authorized release, verify the deployed revision, health and Dash0 error rate.
+
+See the [agent instructions](AGENTS.md) for contribution rules and the [design guide](DESIGN.md) for UI guidance.
