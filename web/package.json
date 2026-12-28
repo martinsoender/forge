@@ -7,8 +7,8 @@
     "test:e2e": "playwright test e2e",
     "lint": "oxlint --deny-warnings src vite.config.ts",
     "format": "oxfmt src vite.config.ts package.json tsconfig.json index.html",
-    "check": "oxfmt --check src vite.config.ts package.json tsconfig.json index.html && pnpm lint && tsc --noEmit",
-    "build": "pnpm check && vite build",
+    "check": "tsc --noEmit",
+    "build": "vite build",
     "test": "vitest run src --environment node"
   },
   "dependencies": {

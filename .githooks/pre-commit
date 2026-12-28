@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Read the index so unstaged edits never get checked or added to the commit.
+files=()
+lint=()
+while IFS= read -r -d '' file; do
+    case "$file" in
+        web/src/api/schema.d.ts) continue ;;
+        *.js|*.jsx|*.mjs|*.cjs|*.ts|*.tsx|*.mts|*.cts) lint+=("./$file") ;;
+        *.css|*.html|*.json|*.jsonc) ;;
+        *) continue ;;
+    esac
+    files+=("$file")
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+if (( ! ${#files[@]} )); then exit 0; fi
+
+root=$PWD
+snapshot=$(mktemp -d)
+trap 'rm -rf -- "$snapshot"' EXIT
+git checkout-index --prefix="$snapshot/" -- "${files[@]}"
+cd "$snapshot"
+"$root/web/node_modules/.bin/oxfmt" --config "$root/web/.oxfmtrc.json" --check -- "${files[@]}"
+if (( ${#lint[@]} )); then
+    "$root/web/node_modules/.bin/oxlint" --deny-warnings -- "${lint[@]}"
+fi

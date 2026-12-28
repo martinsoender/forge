@@ -2,7 +2,6 @@ import { test, expect } from "@playwright/test";
 test.use({
   hasTouch: true,
   launchOptions: { executablePath: process.env.CHROMIUM_PATH },
-  baseURL: process.env.PREVIEW_URL || "http://localhost:5173",
 });
 for (const signup of [false, true]) {
   test(signup ? "registration" : "sign in", async ({ page }) => {
